@@ -35,14 +35,13 @@
                         android:layout_height="40dp"
                         android:contentDescription="Logo"
                         android:src="@drawable/ic_academia_logo" />
-                    <TextView
+                    <br.com.academiaunifortelas1.components.MarcaUniforTextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
                         android:text="Academia Unifor"
                         android:textColor="@color/dark_navy"
-                        android:textSize="20sp"
-                        android:textStyle="bold" />
+                        android:textSize="20sp" />
                 </LinearLayout>
 
                 <LinearLayout

@@ -14,12 +14,11 @@
         android:contentDescription="@string/app_name"
         android:layout_marginBottom="24dp" />
 
-    <TextView
+    <br.com.academiaunifortelas1.components.MarcaUniforTextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Academia Unifor"
         android:textSize="24sp"
-        android:textStyle="bold"
         android:textColor="#0F172A"
         android:layout_marginBottom="32dp" />
 
