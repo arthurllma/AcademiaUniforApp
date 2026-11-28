@@ -24,8 +24,10 @@ import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.content
+import com.google.firebase.ai.type.generationConfig
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 
@@ -37,16 +39,49 @@ class ChatbotMoemaDialogFragment : DialogFragment() {
         val isTyping: Boolean = false
     )
 
+    private var alunoNome: String = "Aluno"
+    private var alunoObjetivo: String = "Geral"
+    private var alunoLesoes: String = "Nenhuma"
+    private var alunoStatusParq: String = "Sem restrições"
+
+    private fun gerarSystemInstruction(
+        nome: String = alunoNome,
+        objetivo: String = alunoObjetivo,
+        lesoes: String = alunoLesoes,
+        statusParq: String = alunoStatusParq
+    ): String {
+        return """
+            Você é a Moema, a assistente virtual amigável, objetiva e segura da Academia UNIFOR.
+            Seu objetivo é ajudar os alunos com a execução correta dos exercícios, músculos trabalhados e dicas de postura.
+            Responda sempre em português de forma clara, acolhedora e direta.
+            Seja concisa e objetiva: responda em no máximo 2 parágrafos curtos ou até 4 tópicos diretos.
+            
+            Contexto do Aluno Atual:
+            - Nome: $nome
+            - Objetivo Principal: $objetivo
+            - Restrições Médicas/Lesões: $lesoes
+            - Alertas do PAR-Q: $statusParq
+            
+            Diretrizes Importantes:
+            Se o aluno possuir alguma lesão ou alerta do PAR-Q registrado, adapte sempre as suas instruções de postura e execução para prevenir agravamento dessas restrições e recomende os devidos cuidados.
+            Responda apenas em texto simples, sem usar asteriscos (**), cerquilhas (###) ou traços (---). Use apenas quebras de linha e tópicos simples com bullet (•).
+        """.trimIndent()
+    }
+
     private val mensagens = mutableListOf<ChatMensagem>()
     private lateinit var adapter: ChatAdapter
     private var chatSession: com.google.firebase.ai.Chat? = null
-    private var systemInstructionText: String = ""
+    private var systemInstructionText: String = gerarSystemInstruction()
 
     private fun criarGenerativeModel(modelName: String): GenerativeModel {
         return Firebase.ai(backend = GenerativeBackend.googleAI())
             .generativeModel(
                 modelName = modelName,
-                systemInstruction = content { text(systemInstructionText) }
+                systemInstruction = content { text(systemInstructionText) },
+                generationConfig = generationConfig {
+                    maxOutputTokens = 450
+                    temperature = 0.7f
+                }
             )
     }
 
@@ -66,6 +101,74 @@ class ChatbotMoemaDialogFragment : DialogFragment() {
             .replace("###", "")
             .replace("---", "")
             .trim()
+    }
+
+    private fun gerarRespostaContingencia(prompt: String): String {
+        val p = prompt.lowercase()
+        val temLesao = alunoLesoes.isNotEmpty() && !alunoLesoes.equals("Nenhuma", ignoreCase = true)
+        val avisosLesao = if (temLesao) "Como você possui registro de $alunoLesoes, tome cuidado extra com a carga e a estabilização articular." else ""
+        val avisosParq = if (alunoStatusParq.isNotEmpty() && !alunoStatusParq.equals("Sem restrições", ignoreCase = true)) "Fique atento ao PAR-Q ($alunoStatusParq) e evite apressar as repetições." else ""
+
+        val saudacao = "Olá, $alunoNome! Aqui está a orientação para o seu treino com foco em $alunoObjetivo:"
+
+        val orientacaoExercicio = when {
+            p.contains("supino") -> """
+                • Execução: Deite no banco reto, mantenha pés firmes no chão e escápulas retraídas. Desça a barra até a linha do peito e empurre controladamente.
+                • Postura e Músculos: Trabalha peitoral maior, tríceps e deltoide anterior. Mantenha os cotovelos a 45 graus do tronco.
+                • Cuidados: Evite bater a barra no peito e não hiperestenda os punhos.
+            """.trimIndent()
+
+            p.contains("agachamento") -> """
+                • Execução: Pés na largura dos ombros, inicie o movimento projetando o quadril para trás e flexione os joelhos até 90 graus.
+                • Postura e Músculos: Foco em quadríceps, glúteos e core. Mantenha o peito aberto e a coluna neutra.
+                • Cuidados: Não deixe os joelhos desabarem para dentro e mantenha calcanhares no solo.
+            """.trimIndent()
+
+            p.contains("leg press") || p.contains("legpress") -> """
+                • Execução: Posicione os pés na plataforma na largura do quadril. Destrave a máquina e desça flexionando joelhos até 90 graus.
+                • Postura e Músculos: Trabalha quadríceps e glúteos. Mantenha a lombar totalmente apoiada no encosto.
+                • Cuidados: Nunca bloqueie totalmente a articulação dos joelhos na extensão.
+            """.trimIndent()
+
+            p.contains("puxada") -> """
+                • Execução: Sente-se na polia alta, segure a barra com pegada pronada e puxe-a em direção à parte superior do peito.
+                • Postura e Músculos: Enfatiza grande dorsal e bíceps. Mantenha o tórax estufado e escápulas deprimidas.
+                • Cuidados: Não puxe a barra atrás do pescoço nem use impulso do tronco.
+            """.trimIndent()
+
+            p.contains("remada") -> """
+                • Execução: Mantenha o tronco inclinado com joelhos levemente flexionados. Puxe a barra ou halteres em direção ao umbigo com cotovelos rente ao corpo.
+                • Postura e Músculos: Trabalha grande dorsal, romboides e trapézio. Mantenha a coluna neutra.
+                • Cuidados: Evite curvar as costas e controle o movimento na descida.
+            """.trimIndent()
+
+            p.contains("elevação lateral") || p.contains("elevacao lateral") -> """
+                • Execução: Em pé ou sentado, eleve os halteres lateralmente até a altura dos ombros com cotovelos levemente flexionados.
+                • Postura e Músculos: Foco no deltoide lateral. Mantenha o abdômen contraído.
+                • Cuidados: Não encole os ombros durante a elevação e evite balançar o corpo.
+            """.trimIndent()
+
+            p.contains("rosca direta") || p.contains("rosca") -> """
+                • Execução: Segure a barra com pegada supinada. Flexione os cotovelos elevando o peso até a altura do peito.
+                • Postura e Músculos: Trabalha o bíceps braquial. Mantenha os cotovelos fixos ao lado do tronco.
+                • Cuidados: Não balance o quadril ou as costas para gerar impulso.
+            """.trimIndent()
+
+            else -> """
+                • Execução: Realize o movimento de forma controlada, focando na amplitude completa e na fase excêntrica.
+                • Postura e Músculos: Mantenha a postura ereta, escápulas alinhadas e abdômen ativado para proteger a coluna.
+                • Cuidados: Ajuste a carga para a sua capacidade atual e interrompa se sentir dores articulares.
+            """.trimIndent()
+        }
+
+        val complementos = listOf(avisosLesao, avisosParq).filter { it.isNotEmpty() }.joinToString(" ")
+        val resultadoCompleto = if (complementos.isNotEmpty()) {
+            "$saudacao\n\n$orientacaoExercicio\n\n$complementos"
+        } else {
+            "$saudacao\n\n$orientacaoExercicio"
+        }
+
+        return limparMarkdown(resultadoCompleto)
     }
 
     override fun onCreateView(
@@ -153,42 +256,54 @@ class ChatbotMoemaDialogFragment : DialogFragment() {
             rvMensagens.smoothScrollToPosition(mensagens.size - 1)
 
             lifecycleScope.launch {
-                var respostaTexto: String? = null
+                val sb = StringBuilder()
+                var firstChunk = true
+                var sucesso = false
+
                 try {
-                    // Tenta primeiro com o modelo principal (gemini-3.8-flash) com timeout de 15s
-                    respostaTexto = withTimeout(15000L) {
+                    withTimeout(12000L) {
                         if (chatSession == null) {
                             chatSession = criarChatSession("gemini-3.8-flash")
                         }
-                        chatSession?.sendMessage(textoPrompt)?.text
+                        chatSession?.sendMessageStream(textoPrompt)?.collect { chunk ->
+                            val textChunk = chunk.text
+                            if (!textChunk.isNullOrEmpty()) {
+                                sb.append(textChunk)
+                                val textoLimpo = limparMarkdown(sb.toString())
+                                val index = mensagens.indexOf(msgDigitando)
+                                if (index != -1) {
+                                    mensagens[index] = ChatMensagem(texto = textoLimpo, isMoema = true, isTyping = false)
+                                    adapter.notifyItemChanged(index)
+                                    if (firstChunk) {
+                                        firstChunk = false
+                                        rvMensagens.smoothScrollToPosition(index)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (sb.isNotEmpty()) {
+                        sucesso = true
                     }
                 } catch (e: Exception) {
-                    Log.w("MoemaChat", "Falha ou timeout no modelo principal (gemini-3.8-flash), tentando fallback...", e)
-                    try {
-                        // Fallback automático com modelo de reserva (gemini-3.8-flash-lite)
-                        val chatSessionReserva = criarChatSession("gemini-3.8-flash-lite")
-                        respostaTexto = withTimeout(15000L) {
-                            chatSessionReserva?.sendMessage(textoPrompt)?.text
-                        }
-                    } catch (e2: Exception) {
-                        Log.e("MoemaChat", "Falha na IA (modelo principal e fallback)", e2)
-                    }
+                    Log.e("MoemaChat", "Falha na IA, acionando contingência", e)
                 } finally {
                     btnEnviar.isEnabled = true
                 }
 
-                mensagens.remove(msgDigitando)
-                adapter.notifyDataSetChanged()
-
-                val msgFinal = if (!respostaTexto.isNullOrBlank()) {
-                    limparMarkdown(respostaTexto)
-                } else {
-                    "Ops! Estou sem conexão no momento. Verifique sua internet e tente novamente."
+                if (!sucesso) {
+                    val respostaContingencia = gerarRespostaContingencia(textoPrompt)
+                    val index = mensagens.indexOf(msgDigitando)
+                    if (index != -1) {
+                        mensagens[index] = ChatMensagem(texto = respostaContingencia, isMoema = true, isTyping = false)
+                        adapter.notifyItemChanged(index)
+                        rvMensagens.smoothScrollToPosition(index)
+                    } else {
+                        mensagens.add(ChatMensagem(texto = respostaContingencia, isMoema = true, isTyping = false))
+                        adapter.notifyItemInserted(mensagens.size - 1)
+                        rvMensagens.smoothScrollToPosition(mensagens.size - 1)
+                    }
                 }
-
-                mensagens.add(ChatMensagem(texto = msgFinal, isMoema = true))
-                adapter.notifyItemInserted(mensagens.size - 1)
-                rvMensagens.smoothScrollToPosition(mensagens.size - 1)
             }
         }
 
@@ -213,21 +328,21 @@ class ChatbotMoemaDialogFragment : DialogFragment() {
         if (uid.isNotEmpty()) {
             FirebaseFirestore.getInstance().collection("usuarios").document(uid).get()
                 .addOnSuccessListener { doc ->
-                    val nome = doc.getString("nome")
+                    alunoNome = doc.getString("nome")
                         ?: requireActivity().getSharedPreferences("UsuarioPref", android.content.Context.MODE_PRIVATE).getString("primeiro_nome", "Aluno") ?: "Aluno"
 
                     val triagem = doc.get("triagem") as? Map<*, *>
 
-                    val objetivo = (triagem?.get("objetivo") as? String)
+                    alunoObjetivo = (triagem?.get("objetivo") as? String)
                         ?: doc.getString("objetivo") ?: "Não informado"
 
-                    val lesoes = (triagem?.get("lesoes") as? String)
+                    alunoLesoes = (triagem?.get("lesoes") as? String)
                         ?: doc.getString("lesoes") ?: doc.getString("lesao") ?: "Nenhuma"
 
-                    val statusParq = (triagem?.get("statusParq") as? String)
+                    alunoStatusParq = (triagem?.get("statusParq") as? String)
                         ?: doc.getString("statusParq") ?: doc.getString("parqStatus") ?: "Sem restrições"
 
-                    inicializarGemini(nome, objetivo, lesoes, statusParq)
+                    inicializarGemini(alunoNome, alunoObjetivo, alunoLesoes, alunoStatusParq)
                 }
                 .addOnFailureListener {
                     inicializarGemini("Aluno", "Geral", "Nenhuma", "Sem restrições")
@@ -238,22 +353,7 @@ class ChatbotMoemaDialogFragment : DialogFragment() {
     }
 
     private fun inicializarGemini(nome: String, objetivo: String, lesoes: String, statusParq: String) {
-        systemInstructionText = """
-            Você é a Moema, a assistente virtual amigável, objetiva e segura da Academia UNIFOR.
-            Seu objetivo é ajudar os alunos com a execução correta dos exercícios, músculos trabalhados e dicas de postura.
-            Responda sempre em português de forma clara, acolhedora e direta.
-            
-            Contexto do Aluno Atual:
-            - Nome: $nome
-            - Objetivo Principal: $objetivo
-            - Restrições Médicas/Lesões: $lesoes
-            - Alertas do PAR-Q: $statusParq
-            
-            Diretrizes Importantes:
-            Se o aluno possuir alguma lesão ou alerta do PAR-Q registrado, adapte sempre as suas instruções de postura e execução para prevenir agravamento dessas restrições e recomende os devidos cuidados.
-            Responda apenas em texto simples, sem usar asteriscos (**), cerquilhas (###) ou traços (---). Use apenas quebras de linha e tópicos simples com bullet (•).
-        """.trimIndent()
-
+        systemInstructionText = gerarSystemInstruction(nome, objetivo, lesoes, statusParq)
         chatSession = criarChatSession("gemini-3.8-flash")
     }
 
