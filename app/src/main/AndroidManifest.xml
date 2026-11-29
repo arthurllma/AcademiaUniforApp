@@ -34,6 +34,16 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <activity
+            android:name=".EmailEnviadoActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".AlterarSenhaActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <activity android:name=".TriagemActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".TriagemEtapa2Activity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".TriagemEtapa3Activity" android:exported="false" android:windowSoftInputMode="adjustResize" />
