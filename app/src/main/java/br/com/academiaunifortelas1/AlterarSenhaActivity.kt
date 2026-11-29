@@ -1,9 +1,9 @@
 package br.com.academiaunifortelas1
 
-import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.text.Editable
+import android.text.InputType
 import android.text.TextWatcher
 import android.text.method.HideReturnsTransformationMethod
 import android.text.method.PasswordTransformationMethod
@@ -14,8 +14,12 @@ import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
+import com.google.firebase.auth.FirebaseUser
 
 class AlterarSenhaActivity : AppCompatActivity() {
 
@@ -180,7 +184,7 @@ class AlterarSenhaActivity : AppCompatActivity() {
             }
         })
 
-        // Save New Password Button Action
+        // Save New Password Action
         btnSalvarNovaSenha?.setOnClickListener {
             val novaSenha = etNovaSenha?.text?.toString() ?: ""
             val confirmarSenha = etConfirmarNovaSenha?.text?.toString() ?: ""
@@ -201,32 +205,87 @@ class AlterarSenhaActivity : AppCompatActivity() {
             }
 
             val user = FirebaseAuth.getInstance().currentUser
-            if (user != null) {
-                user.updatePassword(novaSenha)
-                    .addOnSuccessListener {
-                        Toast.makeText(this, "Senha redefinida com sucesso!", Toast.LENGTH_SHORT).show()
-                        redirecionarParaLogin()
-                    }
-                    .addOnFailureListener { e ->
-                        Toast.makeText(
-                            this,
-                            "Erro ao redefinir senha: ${e.localizedMessage ?: "Faça login novamente."}",
-                            Toast.LENGTH_LONG
-                        ).show()
-                        redirecionarParaLogin()
-                    }
-            } else {
-                Toast.makeText(this, "Senha redefinida com sucesso!", Toast.LENGTH_SHORT).show()
-                redirecionarParaLogin()
+            if (user == null) {
+                Toast.makeText(this, "Usuário não autenticado. Faça login novamente.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
             }
+
+            btnSalvarNovaSenha.isEnabled = false
+
+            user.updatePassword(novaSenha)
+                .addOnSuccessListener {
+                    Toast.makeText(this, "Senha alterada com sucesso!", Toast.LENGTH_SHORT).show()
+                    finish()
+                }
+                .addOnFailureListener { e ->
+                    if (e is FirebaseAuthRecentLoginRequiredException ||
+                        e.message?.contains("requires recent authentication", ignoreCase = true) == true
+                    ) {
+                        solicitarReautenticacaoESalvar(user, novaSenha, btnSalvarNovaSenha)
+                    } else {
+                        btnSalvarNovaSenha.isEnabled = true
+                        val msg = e.localizedMessage ?: "Erro ao redefinir senha. Tente novamente."
+                        Toast.makeText(this, "Erro: $msg", Toast.LENGTH_LONG).show()
+                    }
+                }
         }
     }
 
-    private fun redirecionarParaLogin() {
-        val intent = Intent(this, LoginActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+    private fun solicitarReautenticacaoESalvar(
+        user: FirebaseUser,
+        novaSenha: String,
+        btnSalvar: Button
+    ) {
+        val email = user.email
+        if (email.isNullOrEmpty()) {
+            btnSalvar.isEnabled = true
+            Toast.makeText(this, "Erro ao identificar e-mail do usuário.", Toast.LENGTH_SHORT).show()
+            return
         }
-        startActivity(intent)
-        finish()
+
+        val inputSenhaAtual = EditText(this).apply {
+            hint = "Digite sua senha atual"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setPadding(48, 32, 48, 32)
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Reautenticação necessária")
+            .setMessage("Por segurança, informe sua senha atual para confirmar a alteração de senha.")
+            .setView(inputSenhaAtual)
+            .setPositiveButton("Confirmar") { _, _ ->
+                val senhaAtual = inputSenhaAtual.text.toString().trim()
+                if (senhaAtual.isEmpty()) {
+                    btnSalvar.isEnabled = true
+                    Toast.makeText(this, "Senha atual é obrigatória.", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+
+                val credential = EmailAuthProvider.getCredential(email, senhaAtual)
+                user.reauthenticate(credential)
+                    .addOnSuccessListener {
+                        user.updatePassword(novaSenha)
+                            .addOnSuccessListener {
+                                Toast.makeText(this, "Senha alterada com sucesso!", Toast.LENGTH_SHORT).show()
+                                finish()
+                            }
+                            .addOnFailureListener { e ->
+                                btnSalvar.isEnabled = true
+                                Toast.makeText(this, "Erro ao redefinir senha: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                            }
+                    }
+                    .addOnFailureListener {
+                        btnSalvar.isEnabled = true
+                        Toast.makeText(this, "Senha atual incorreta. Tente novamente.", Toast.LENGTH_LONG).show()
+                    }
+            }
+            .setNegativeButton("Cancelar") { dialog, _ ->
+                btnSalvar.isEnabled = true
+                dialog.dismiss()
+            }
+            .setOnCancelListener {
+                btnSalvar.isEnabled = true
+            }
+            .show()
     }
 }
