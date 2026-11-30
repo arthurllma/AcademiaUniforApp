@@ -135,13 +135,6 @@
                             android:textColor="@color/primary_blue"
                             android:textSize="15sp"
                             android:textStyle="bold" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Ficha A"
-                            android:textColor="@color/primary_blue"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
                     </LinearLayout>
                     <TextView
                         android:layout_width="wrap_content"
@@ -229,13 +222,6 @@
                             android:text="Próximos Treinos"
                             android:textColor="@color/primary_blue"
                             android:textSize="15sp"
-                            android:textStyle="bold" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Ficha A"
-                            android:textColor="@color/primary_blue"
-                            android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
                     <TextView

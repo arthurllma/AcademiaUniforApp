@@ -69,7 +69,7 @@ class PerfilAdminActivity : AppCompatActivity() {
         }
 
         findViewById<View>(R.id.rlAlterarSenha)?.setOnClickListener {
-            Toast.makeText(this, "Funcionalidade em desenvolvimento", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, AlterarSenhaActivity::class.java))
         }
 
         findViewById<Button>(R.id.btnSair)?.setOnClickListener {

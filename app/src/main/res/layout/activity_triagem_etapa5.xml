@@ -124,14 +124,14 @@
             android:id="@+id/btnConcluirTriagem"
             android:layout_width="match_parent"
             android:layout_height="54dp"
+            android:alpha="0.5"
             android:background="@drawable/bg_rounded_button"
-            android:text="Concluir e Ir para a Home"
+            android:enabled="false"
+            android:text="Concluir e Ir para Login"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
             android:textSize="16sp"
-            android:textStyle="bold"
-            android:enabled="false"
-            android:alpha="0.5" />
+            android:textStyle="bold" />
     </LinearLayout>
 
 </LinearLayout>

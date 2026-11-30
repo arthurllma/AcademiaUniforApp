@@ -56,7 +56,7 @@ class PerfilInstrutorActivity : AppCompatActivity() {
             }
         }
 
-        findViewById<View>(R.id.rlAulasColetivas).setOnClickListener {
+        findViewById<View>(R.id.rlAulasColetivas)?.setOnClickListener {
             startActivity(Intent(this, AulasColetivasInstrutorActivity::class.java))
         }
 
@@ -64,15 +64,15 @@ class PerfilInstrutorActivity : AppCompatActivity() {
             startActivity(Intent(this, CatalogoExerciciosActivity::class.java))
         }
 
-        findViewById<View>(R.id.rlDadosPessoais).setOnClickListener {
+        findViewById<View>(R.id.rlDadosPessoais)?.setOnClickListener {
             Toast.makeText(this, "Funcionalidade em desenvolvimento", Toast.LENGTH_SHORT).show()
         }
 
-        findViewById<View>(R.id.rlAlterarSenha).setOnClickListener {
-            Toast.makeText(this, "Funcionalidade em desenvolvimento", Toast.LENGTH_SHORT).show()
+        findViewById<View>(R.id.rlAlterarSenha)?.setOnClickListener {
+            startActivity(Intent(this, AlterarSenhaActivity::class.java))
         }
 
-        findViewById<Button>(R.id.btnSair).setOnClickListener {
+        findViewById<Button>(R.id.btnSair)?.setOnClickListener {
             getSharedPreferences("UsuarioPref", MODE_PRIVATE).edit().clear().apply()
             val intent = Intent(this, LoginActivity::class.java)
             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK

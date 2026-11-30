@@ -98,11 +98,12 @@
                 android:orientation="horizontal"
                 android:paddingHorizontal="12dp">
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnPesoMinus"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    android:background="@null"
+                    android:background="@drawable/bg_pill_blue_solid"
+                    app:backgroundTint="@null"
                     android:text="-"
                     android:textColor="#FFFFFF"
                     android:textSize="22sp"
@@ -119,14 +120,16 @@
                     android:inputType="numberDecimal"
                     android:text=""
                     android:textColor="#0F172A"
+                    android:textColorHint="#999999"
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnPesoPlus"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    android:background="@null"
+                    android:background="@drawable/bg_pill_blue_solid"
+                    app:backgroundTint="@null"
                     android:text="+"
                     android:textColor="#FFFFFF"
                     android:textSize="22sp"
@@ -152,11 +155,12 @@
                 android:orientation="horizontal"
                 android:paddingHorizontal="12dp">
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnAlturaMinus"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    android:background="@null"
+                    android:background="@drawable/bg_pill_blue_solid"
+                    app:backgroundTint="@null"
                     android:text="-"
                     android:textColor="#FFFFFF"
                     android:textSize="22sp"
@@ -173,14 +177,16 @@
                     android:inputType="number"
                     android:text=""
                     android:textColor="#0F172A"
+                    android:textColorHint="#999999"
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnAlturaPlus"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    android:background="@null"
+                    android:background="@drawable/bg_pill_blue_solid"
+                    app:backgroundTint="@null"
                     android:text="+"
                     android:textColor="#FFFFFF"
                     android:textSize="22sp"
