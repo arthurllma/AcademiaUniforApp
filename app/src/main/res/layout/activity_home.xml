@@ -6,7 +6,7 @@
     android:background="@color/background_white"
     android:orientation="vertical">
 
-    <!-- Top Bar Voltar ao Menu -->
+    <!-- Top Bar Voltar -->
     <include layout="@layout/include_top_bar" />
 
     <ScrollView

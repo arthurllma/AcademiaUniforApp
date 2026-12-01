@@ -21,14 +21,14 @@
         <ImageView
             android:layout_width="20dp"
             android:layout_height="20dp"
-            android:contentDescription="Voltar ao Menu"
+            android:contentDescription="Voltar"
             android:src="@drawable/ic_arrow_back" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:text="Voltar ao Menu"
+            android:text="Voltar"
             android:textColor="@color/primary_blue"
             android:textSize="14sp"
             android:textStyle="bold" />
