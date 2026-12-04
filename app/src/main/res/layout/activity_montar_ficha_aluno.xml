@@ -451,7 +451,7 @@
                 android:backgroundTint="#F0F7FF"
                 android:text="Adicionar Exercício +"
                 android:textAllCaps="false"
-                android:textColor="@color/primary_blue"
+                android:textColor="#FFFFFF"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
